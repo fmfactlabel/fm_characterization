@@ -2,14 +2,14 @@
 # Deployment of the web application in a web server
 
 ### Requirements
-- [Python 3.9+](https://www.python.org/)
+- [Python 3.11+](https://www.python.org/)
 - [nginx](https://nginx.org/en/)
 - [Flask](https://flask.palletsprojects.com/en/3.0.x/)
 - [Flamapy](https://www.flamapy.org/)
 - [D3.js](https://d3js.org/)
 
 ### Download and install
-1. Install [Python 3.9+](https://www.python.org/)
+1. Install [Python 3.11+](https://www.python.org/)
 2. Install [nginx](https://nginx.org/en/)
 3. Create a folder `/var/www/fmfactlabel/`
 4. Clone this repository and enter into the main directory:
@@ -70,7 +70,7 @@ User=usuario
 Group=usuario
 Environment="PATH=/var/www/fmfactlabel/env/bin"
 WorkingDirectory=/var/www/fmfactlabel/fm_characterization/
-ExecStart=/var/www/fmfactlabel/env/bin/gunicorn --workers 3 --bind unix:/var/www/fmfactlabel/fm_characterization/fmfactlabel.sock run:app --error-logfile /home/usuario/fmfactlabel/gunicorn.error.log --capture-output --log-level debug
+ExecStart=/var/www/fmfactlabel/env/bin/gunicorn --chdir web --workers 3 --threads 8 --timeout 0 --bind unix:/var/www/fmfactlabel/fm_characterization/fmfactlabel.sock flask_app:app --error-logfile /home/usuario/fmfactlabel/gunicorn.error.log --capture-output --log-level debug
 
 [Install]
 WantedBy=multi-user.target

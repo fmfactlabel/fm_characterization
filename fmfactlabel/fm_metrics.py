@@ -36,6 +36,8 @@ class FMMetrics():
         result.append(self.fm_root_feature())
         result.append(self.fm_top_features())
         result.append(self.fm_solitary_features())
+        result.append(self.fm_mandatory_features())
+        result.append(self.fm_optional_features())
         result.append(self.fm_grouped_features())
         result.append(self.fm_typed_features())
         result.append(self.fm_numerical_features())
@@ -44,8 +46,6 @@ class FMMetrics():
         result.append(self.fm_string_features())
         result.append(self.fm_multi_features())
         result.append(self.fm_tree_relationships())
-        result.append(self.fm_mandatory_features())
-        result.append(self.fm_optional_features())
         result.append(self.fm_feature_groups())
         result.append(self.fm_alternative_groups())
         result.append(self.fm_or_groups())
@@ -217,14 +217,14 @@ class FMMetrics():
         return FMPropertyMeasure(FMProperties.MUTEX_GROUPS.value, 
                                  _mutex_groups, 
                                  len(_mutex_groups),
-                                 get_ratio(_mutex_groups, self.fm_grouped_features().value))
+                                 get_ratio(_mutex_groups, self.fm_feature_groups().value))
 
     def fm_cardinality_groups(self) -> FMPropertyMeasure:
         _cardinality_groups = self._metrics[FMProperties.CARDINALITY_GROUPS.value]
         return FMPropertyMeasure(FMProperties.CARDINALITY_GROUPS.value, 
                                  _cardinality_groups, 
                                  len(_cardinality_groups),
-                                 get_ratio(_cardinality_groups, self.fm_grouped_features().value))
+                                 get_ratio(_cardinality_groups, self.fm_feature_groups().value))
     
     def fm_depth_tree(self) -> FMPropertyMeasure:
         _max_depth_tree = self._metrics[FMProperties.DEPTH_TREE.value]
@@ -513,11 +513,8 @@ def traverse_feature_metrics(feature: Feature, metrics: dict[str, Any], depth: i
         metrics[FMProperties.FEATURES.value].append(feature.name)
         if feature.parent is None:
             metrics[FMProperties.ROOT_FEATURE.value].append(feature.name)
-            metrics[FMProperties.SOLITARY_FEATURES.value].append(feature.name)
         elif feature.parent.is_root():
             metrics[FMProperties.TOP_FEATURES.value].append(feature.name)
-        if feature.parent is not None and not feature.parent.is_group():
-            metrics[FMProperties.SOLITARY_FEATURES.value].append(feature.name)
         if feature.feature_cardinality.min != 1 or feature.feature_cardinality.max != 1:
             metrics[FMProperties.MULTI_FEATURES.value].append(feature.name)
         if feature.feature_type != FeatureType.BOOLEAN:
@@ -554,14 +551,16 @@ def traverse_feature_metrics(feature: Feature, metrics: dict[str, Any], depth: i
 
             for relation in feature.get_relations():
                 metrics[FMProperties.TREE_RELATIONSHIPS.value].append(str(relation))
-                if relation.is_mandatory():
+                # Every feature but the root is in one relation: solitary (mandatory or
+                # optional) or grouped, whatever the other relations of its parent are.
+                if relation.is_mandatory() or relation.is_optional():
+                    child = relation.children[0]
+                    kind = (FMProperties.MANDATORY_FEATURES if relation.is_mandatory()
+                            else FMProperties.OPTIONAL_FEATURES)
                     n_children += 1
-                    metrics[FMProperties.MANDATORY_FEATURES.value].append(feature.name)
-                    traverse_feature_metrics(relation.children[0], metrics, depth + 1)
-                elif relation.is_optional():
-                    n_children += 1
-                    metrics[FMProperties.OPTIONAL_FEATURES.value].append(feature.name)
-                    traverse_feature_metrics(relation.children[0], metrics, depth + 1)
+                    metrics[FMProperties.SOLITARY_FEATURES.value].append(child.name)
+                    metrics[kind.value].append(child.name)
+                    traverse_feature_metrics(child, metrics, depth + 1)
                 elif relation.is_group():
                     n_children += len(relation.children)
                     metrics[FMProperties.FEATURE_GROUPS.value].append(str(relation))

@@ -18,10 +18,12 @@ authors = [
     { name = "David Benavides" }
 ]
 dependencies = [
-    "flamapy-fw~=2.5.0",
-    "flamapy-fm~=2.5.0",
-    "flamapy-sat~=2.5.0",
-    "flamapy-bdd~=2.5.0",
+    # ~=3.0.0.dev3 also accepts the next pre-releases and the final 3.0.x
+    "flamapy-fw~=3.0.0.dev3",
+    "flamapy-fm~=3.0.0.dev3",
+    "flamapy-sat~=3.0.0.dev3",
+    "flamapy-bdd~=3.0.0.dev3",
+    "flamapy-z3~=3.0.0.dev3",
 ]
 
 classifiers = [
@@ -29,9 +31,22 @@ classifiers = [
   "Operating System :: OS Independent"
 ]
 
+[project.optional-dependencies]
+# The Flask server. `fast` is the native BDD compiler: large models need it.
+web = [
+    "Flask~=3.1",
+    "flask-cors~=6.0",
+    "gunicorn>=23",
+    "flamapy-bdd[fast]~=3.0.0.dev3",
+]
+test = ["pytest"]
+
 [project.urls]
 "Homepage" = "https://fmfactlabel.github.io/"
 "GitHub" = "https://github.com/fmfactlabel/fm_characterization"
 
 [tool.setuptools]
 packages = ["fmfactlabel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

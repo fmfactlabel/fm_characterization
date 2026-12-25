@@ -1,8 +1,8 @@
-FROM python:3.9-alpine
-RUN apk update && apk add build-base linux-headers
+FROM python:3.12-slim
 
-ADD . /app
 WORKDIR /app
-RUN pip install -r requirements.txt
+COPY . .
+RUN pip install --no-cache-dir -r requirements.txt
 
+EXPOSE 5000
 CMD [ "/bin/sh", "docker_init.sh" ]

@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Dynamic Header: The modal title now includes real-time badges for count (size) and ratio (percentage).
 - JSON Serialization: Updated to_json to support UTF-8 encoding and special characters (ensure_ascii=False).
 - Library Updates: Bumped third-party dependencies for D3.js and Bootstrap.
+- Update Flamapy to version 3.0.0.dev3.
+- SAT answers first and the BDD is compiled only once, in a process with a time limit (`FMFACTLABEL_TIMEOUT`). Large models no longer block the fact label.
+- _Mandatory features_ and _Optional features_ are now part of _Solitary features_, and their ratio is over them.
+- _Solitary features_ no longer include the root feature.
+- The ratio of _Mutex groups_ and _Cardinality groups_ is over _Feature groups_, as in the other groups.
+- _Total variability_ and _Partial variability_ of non-Boolean models are always about their Boolean configurations.
+- _Partial variability_ is over the 2^n combinations of the variant features, instead of 2^n - 1: it is never more than 100%.
+- A model with a text without quotes is explained in the error message.
+- Flask and Pyodide share the same code (`fmfactlabel.service`). Pyodide now also keeps the author, year, reference, domain and keywords of the form.
 
 ### Added
 
@@ -29,12 +38,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Toggle percentages: Option to hide/show ratio percentages globally.
   - Ratio bars: Visual micro-visualizations (fill bars) for property ratios.
   - Metric Selector: Dynamic panel to further customize and filter the label's content.
-  - 
 - Feedback through progress bar for Fact Label generation in both Flask and Pyodide.
 - New configurable option: Zebra striping
 - New configurable option: Toggle percentages
 - New configurable option: Ratio bar (toggle)
 - New configurable option: Select metric to further customize the label.
+
+### Fixed
+
+- _Mandatory features_ and _Optional features_ listed the parents instead of the features.
+- _Solitary features_ missed the features whose parent also has a feature group.
+- _Median absolute deviation_ was the mean of the deviations.
+- Models with few Boolean configurations but large numerical domains never finished.
+- Fact labels from a URL.
+- Results lost when the server sent them in several chunks, and server errors that were not shown.
+- Error with numbers of configurations of more than 4300 digits.
+- Docker image.
+
+### Security
+
+- The server no longer runs with the debugger enabled.
+- Uploaded files are stored in a temporary folder, whatever their name is.
+- Only http and https URLs are accepted.
 
 ### Removed
 

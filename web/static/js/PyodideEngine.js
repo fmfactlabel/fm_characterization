@@ -1,4 +1,4 @@
-import { PYTHON_CODE } from './PythonScripts.js'; // Asegúrate de importar la constante
+import { PYTHON_CODE } from './PythonScripts.js';
 export class PyodideEngine {
     instance;
     isReady = false;
@@ -16,16 +16,16 @@ export class PyodideEngine {
             "flamapy/ply-3.11-py2.py3-none-any.whl",
             "flamapy/antlr4_python3_runtime-4.13.1-py3-none-any.whl",
             "flamapy/dd-0.6.0-py3-none-any.whl",
+            "flamapy/graphviz-0.20.3-py3-none-any.whl",
             "flamapy/z3_solver-4.13.4.0-py3-none-pyodide_2024_0_wasm32.whl",
             "flamapy/astutils-0.0.6-py3-none-any.whl",
             "flamapy/afmparser-1.0.3-py3-none-any.whl",
             "flamapy/uvlparser-2.5.0-py3-none-any.whl",
-            "flamapy/flamapy_fw-2.5.0-py3-none-any.whl",
-            "flamapy/flamapy_fm-2.5.0-py3-none-any.whl",
-            "flamapy/flamapy_sat-2.5.0-py3-none-any.whl",
-            "flamapy/flamapy_z3-2.5.0-py3-none-any.whl",
-            "flamapy/flamapy_bdd-2.5.0-py3-none-any.whl",
-            "flamapy/flamapy-2.5.0-py3-none-any.whl",
+            "flamapy/flamapy_fw-3.0.0.dev3-py3-none-any.whl",
+            "flamapy/flamapy_fm-3.0.0.dev3-py3-none-any.whl",
+            "flamapy/flamapy_sat-3.0.0.dev3-py3-none-any.whl",
+            "flamapy/flamapy_z3-3.0.0.dev3-py3-none-any.whl",
+            "flamapy/flamapy_bdd-3.0.0.dev3-py3-none-any.whl",
             "flamapy/fmfactlabel-1.9.0-py3-none-any.whl"
         ];
         for (let i = 0; i < packages.length; i++) {
@@ -55,59 +55,22 @@ export class PyodideEngine {
     writeFile(name, data) {
         this.instance.FS.writeFile(name, data);
     }
-    readFile(name) {
-        return this.instance.FS.readFile(name, { encoding: "utf8" });
+    /** Characterizes a feature model file (UVL, AFM, ...) already written with writeFile. */
+    async processFM(fileName, form, isLight, onProgress) {
+        return this.run(PYTHON_CODE.PROCESS_FM, { file: fileName, form, light: isLight }, onProgress);
     }
-    /**
-     * Procesa un archivo FM (UVL, AFM, etc)
-     */
-    async processFM(fileName, name, isLight, desc, onProgress) {
-        if (onProgress) {
-            self.py_progress_callback = (p, msg, details) => onProgress(p, msg, details);
-        }
-        // Preparamos los argumentos para el script de Python
-        const pyName = name ? `"""${name}"""` : "None";
-        const pyDesc = `"""${desc}"""`;
-        const pyCode = PYTHON_CODE.PROCESS_FM(fileName, pyName, isLight, pyDesc);
-        return await this.instance.runPythonAsync(pyCode);
-    }
-    /**
-     * Procesa un JSON ya generado
-     */
+    /** Loads a fact label that was saved as JSON. */
     async processJSON(fileName, onProgress) {
-        if (onProgress) {
-            self.py_progress_callback = (p, msg, details) => onProgress(p, msg, details);
-        }
-        const pyCode = PYTHON_CODE.PROCESS_JSON(fileName);
-        return await this.instance.runPythonAsync(pyCode);
+        return this.run(PYTHON_CODE.PROCESS_JSON, { file: fileName }, onProgress);
     }
-    /**
-     * Procesa un modelo desde una URL directamente en el navegador
-     */
+    /** Characterizes the feature model of a URL, downloaded by the browser. */
     async processFromURL(url, onProgress) {
-        // Registramos el callback en el scope global (self) para que Python lo vea
-        self.py_progress_callback = (p, msg, details) => {
-            onProgress(p, msg, details);
-        };
-        const pythonScript = PYTHON_CODE.PROCESS_URL(url);
-        try {
-            return await this.instance.runPythonAsync(pythonScript);
-        }
-        catch (error) {
-            console.error("Error executing PROCESS_URL script:", error);
-            throw error;
-        }
+        return this.run(PYTHON_CODE.PROCESS_URL, { url }, onProgress);
     }
-    async run(code, onProgress) {
-        if (onProgress) {
-            self.py_progress_callback = (p, msg, details) => {
-                onProgress(p, msg, details);
-            };
-        }
-        return await this.instance.runPythonAsync(code);
-    }
-    getFS() {
-        return this.instance ? this.instance.FS : null;
+    async run(code, request, onProgress) {
+        globalThis.py_progress_callback = onProgress;
+        this.instance.globals.set("request", JSON.stringify(request));
+        return JSON.parse(await this.instance.runPythonAsync(code));
     }
 }
 //# sourceMappingURL=PyodideEngine.js.map

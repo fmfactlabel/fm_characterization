@@ -1,6 +1,6 @@
 import json
 import tempfile
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 import pathlib
 from typing import Any
 import urllib.request
@@ -8,19 +8,15 @@ import asyncio
 
 from flamapy.core.exceptions import FlamaException
 from flamapy.metamodels.fm_metamodel.models import FeatureModel
-from flamapy.metamodels.fm_metamodel.transformations import (
-    UVLReader,
-    FeatureIDEReader,
-    AFMReader,
-    GlencoeReader,
-    JSONReader
-)
 
 from fmfactlabel import FMProperty, FMAnalysis, FMMetadata, FMMetrics
+from .fm_utils import read_fm_file
 
 
 SPACE = ' '
 INDENT_MULTIPLIER = 1  # change to 2 if you need more indentation
+DOWNLOAD_TIMEOUT = 30  # seconds
+MAX_DOWNLOAD_BYTES = 50 * 2**20
 
 
 class FMCharacterization():
@@ -59,39 +55,28 @@ class FMCharacterization():
         fm_model = read_fm_file(fm_filepath)
         characterization = FMCharacterization(fm_model, light_fact_label)
         await characterization.generate(on_progress)
-        characterization.metadata.name = fm_filepath.split('.')[0]
+        characterization.metadata.name = get_model_name(fm_filepath)
         return characterization
 
     @staticmethod
     async def from_url_async(fm_url_filepath: str, light_fact_label: bool = False, on_progress: callable = None) -> 'FMCharacterization':
         """Load characterization from a feature model URL."""
-        if on_progress: on_progress(10, "Reading feature model from URL...")
-        with tempfile.NamedTemporaryFile(suffix=".uvl", mode='w+', delete=True) as tmp:
-            urllib.request.urlretrieve(fm_url_filepath, tmp.name)
-            characterization = await FMCharacterization.from_path(tmp.name, light_fact_label, on_progress)
-            characterization.metadata.name = get_filename_from_url(fm_url_filepath)
-            return characterization
+        if on_progress: 
+            on_progress(5, "Downloading feature model...")
+            await asyncio.sleep(0)
+        with tempfile.TemporaryDirectory() as folder:
+            fm_filepath = download_file(fm_url_filepath, folder)
+            return await FMCharacterization.from_path_async(fm_filepath, light_fact_label, on_progress)
     
     @staticmethod
     def from_path(fm_filepath: str, light_fact_label: bool = False) -> 'FMCharacterization':
         """Load characterization from a feature model file."""
-        fm_model = read_fm_file(fm_filepath)
-        characterization = FMCharacterization(fm_model, light_fact_label)
-        asyncio.run(characterization.generate())
-        characterization.metadata.name = fm_filepath.split('.')[0]
-        return characterization
+        return asyncio.run(FMCharacterization.from_path_async(fm_filepath, light_fact_label))
 
     @staticmethod
     def from_url(fm_url_filepath: str, light_fact_label: bool = False) -> 'FMCharacterization':
         """Load characterization from a feature model URL."""
-        with tempfile.NamedTemporaryFile(suffix=".uvl", mode='w+', delete=True) as tmp:
-            urllib.request.urlretrieve(fm_url_filepath, tmp.name)
-            characterization = asyncio.run(FMCharacterization.from_path(tmp.name, light_fact_label))
-            characterization.metadata.name = get_filename_from_url(fm_url_filepath)
-            return characterization
-    
-    def clean(self) -> None:
-        self.analysis.clean()
+        return asyncio.run(FMCharacterization.from_url_async(fm_url_filepath, light_fact_label))
 
     def __str__(self) -> str:
         lines = ['METADATA']
@@ -181,30 +166,26 @@ def get_parents_numbers(property: FMProperty) -> int:
     return 1 + get_parents_numbers(property.parent)
 
 
-def read_fm_file(filename: str) -> FeatureModel | None:
-    try:
-        if filename.endswith(".uvl"):
-            return UVLReader(filename).transform()
-        elif filename.endswith(".xml") or filename.endswith(".fide"):
-            return FeatureIDEReader(filename).transform()
-        elif filename.endswith(".afm"):
-            return AFMReader(filename).transform()
-        elif filename.endswith(".gfm.json"):
-            return GlencoeReader(filename).transform()
-        elif filename.endswith(".json"):
-            return JSONReader(filename).transform()
-    except Exception as e:
-        raise FlamaException(f"Error reading feature model from {filename}: {e}")
-    return None
+def get_model_name(filepath: str) -> str:
+    """The file name without its folders and extensions: models/pizzas.gfm.json -> pizzas"""
+    return pathlib.PurePath(filepath).name.split('.')[0]
 
 
-def get_filename_from_url(url: str) -> str:
-    """
-    Extract the file name from a URL using pathlib.
+def download_file(url: str, folder: str) -> str:
+    """Download the file of a URL into the folder, with its own name, and return its path.
 
-    Example:
-    - https://.../models/pizzas.uvl?token=XYZ -> pizzas
+    Only http(s): urllib would also open the files of this machine (file://).
     """
     parsed = urlparse(url)
-    path = pathlib.PurePosixPath(parsed.path)  # Use PurePosixPath to handle POSIX paths
-    return path.name.split('.')[0]
+    if parsed.scheme not in ('http', 'https'):
+        raise FlamaException(f'Only http and https URLs are supported: {url}')
+    filename = pathlib.PurePosixPath(unquote(parsed.path)).name
+    if not filename:
+        raise FlamaException(f'The URL does not name a file: {url}')
+    filepath = pathlib.Path(folder) / filename
+    with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT) as response:
+        content = response.read(MAX_DOWNLOAD_BYTES + 1)
+    if len(content) > MAX_DOWNLOAD_BYTES:
+        raise FlamaException(f'The file is larger than {MAX_DOWNLOAD_BYTES // 2**20} MiB: {url}')
+    filepath.write_bytes(content)
+    return str(filepath)

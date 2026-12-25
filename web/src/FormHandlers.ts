@@ -1,57 +1,23 @@
-import { PyodideEngine } from './PyodideEngine.js';
+import type { FactLabelResult, ProgressCallback, PyodideEngine } from './PyodideEngine.js';
 
-export async function handleFMSubmission(
-    form: HTMLFormElement, 
-    engine: PyodideEngine,
-    onResult: (name: string) => void,
-    onProgress?: (percent: number, message: string, details: string) => void
-) {
-    const formData = new FormData(form);
-    const fileInput = form.querySelector('#inputFM') as HTMLInputElement;
-    const file = fileInput.files?.[0];
-
-    if (!file) {
-        alert("Please, select a file.");
-        return;
-    }
-
-    if (onProgress) onProgress(5, "Processing feature model...", "Preparing virtual file system");
-
-    // 1. Escribir archivo en la memoria de Pyodide
-    const arrayBuffer = await file.arrayBuffer();
-    engine.writeFile(file.name, new Uint8Array(arrayBuffer));
-
-    // 2. Extraer datos del formulario
-    const name = formData.get("inputName")?.toString().trim() || null;
-    const desc = formData.get("inputDescription")?.toString().trim() || "";
-    const isLight = formData.get("lightFactLabel") === "on";
-
-    // 3. Delegar la ejecución al motor unificado
-    const fmName = await engine.processFM(file.name, name, isLight, desc, onProgress);
-    onResult(fmName);
+async function writeInputFile(form: HTMLFormElement, selector: string, engine: PyodideEngine): Promise<string> {
+    const file = (form.querySelector(selector) as HTMLInputElement).files?.[0];
+    if (!file) throw new Error("Please, select a file.");
+    engine.writeFile(file.name, new Uint8Array(await file.arrayBuffer()));
+    return file.name;
 }
 
-export async function handleJSONSubmission(
-    form: HTMLFormElement, 
-    engine: PyodideEngine,
-    onResult: (name: string) => void,
-    onProgress?: (percent: number, message: string, details: string) => void
-) {
-    const fileInput = form.querySelector('#inputCharacterization') as HTMLInputElement;
-    const file = fileInput.files?.[0];
+export async function handleFMSubmission(form: HTMLFormElement, engine: PyodideEngine, onProgress: ProgressCallback): Promise<FactLabelResult> {
+    onProgress(5, "Processing feature model...", "Preparing virtual file system");
+    const fileName = await writeInputFile(form, '#inputFM', engine);
+    const fields: Record<string, string> = {};
+    new FormData(form).forEach((value, key) => {
+        if (typeof value === "string") fields[key] = value;
+    });
+    return engine.processFM(fileName, fields, fields["lightFactLabel"] === "on", onProgress);
+}
 
-    if (!file) {
-        alert("Please, select a file.");
-        return;
-    }
-
-    if (onProgress) onProgress(5, "Reading JSON into memory...", "");
-
-    // 1. Escribir archivo
-    const arrayBuffer = await file.arrayBuffer();
-    engine.writeFile(file.name, new Uint8Array(arrayBuffer));
-
-    // 2. Delegar al motor
-    const fmName = await engine.processJSON(file.name, onProgress);
-    onResult(fmName);
+export async function handleJSONSubmission(form: HTMLFormElement, engine: PyodideEngine, onProgress: ProgressCallback): Promise<FactLabelResult> {
+    onProgress(5, "Reading JSON into memory...", "");
+    return engine.processJSON(await writeInputFile(form, '#inputCharacterization', engine), onProgress);
 }

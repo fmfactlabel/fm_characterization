@@ -1,5 +1,6 @@
 import { ProgressBar } from './ProgressBar.js';
 import { PyodideEngine } from './PyodideEngine.js';
+import { readEventStream } from './EventStream.js';
 import { handleFMSubmission, handleJSONSubmission } from './FormHandlers.js';
 import { FMFactLabel } from './FMFactLabel.js';
 let CONFIG;
@@ -47,7 +48,6 @@ async function initializeApp() {
         catch (e) {
             loader.setState("error");
             loader.update(100, "Error", "Failed to initialize Pyodide");
-            processBar.hide(5000);
             console.error("Error loading Pyodide", e);
         }
     }
@@ -63,7 +63,7 @@ function setupFormObservers() {
         if (fmForm && !fmForm.dataset.listenerAttached) {
             fmForm.onsubmit = (e) => {
                 e.preventDefault();
-                onFMFormSubmit(e, fmForm);
+                onFMFormSubmit(fmForm);
                 return false;
             };
             fmForm.dataset.listenerAttached = "true";
@@ -71,7 +71,7 @@ function setupFormObservers() {
         if (jsonForm && !jsonForm.dataset.listenerAttached) {
             jsonForm.onsubmit = (e) => {
                 e.preventDefault();
-                onJSONFormSubmit(e, jsonForm);
+                onJSONFormSubmit(jsonForm);
                 return false;
             };
             jsonForm.dataset.listenerAttached = "true";
@@ -89,197 +89,57 @@ function setupFormObservers() {
     observer.observe(document.body, { childList: true, subtree: true });
 }
 // EVENT FORM SUBMISSION HANDLERS
-async function onFMFormSubmit(e, form) {
-    e.preventDefault();
-    const btn = document.getElementById("submitButtonFM");
-    toggleUIState(true, btn);
-    processBar.update(0, "Preparing request...", "Initializing connection");
-    try {
-        if (CONFIG.is_flask) {
-            const response = await fetch('/', { method: 'POST', body: new FormData(form) });
-            if (!response.ok)
-                throw new Error('Flask response not ok.');
-            await readStream(response, (event) => {
-                if (event.type === 'progress')
-                    processBar.update(event.p, event.m, event.d);
-                if (event.type === 'final') {
-                    processBar.update(100, "Fact Label generated!", "Analysis completed!");
-                    processBar.setState("success");
-                    updateAndRender(event.data);
-                    processBar.hide(1500);
-                }
-                if (event.type === 'error')
-                    throw new Error(event.msg);
-            });
-        }
-        else {
-            await handleFMSubmission(form, engine, (name) => {
-                processBar.update(100, "Fact Label generated!", "Analysis completed!");
-                processBar.setState("success");
-                renderPyodideResult(name);
-                processBar.hide(1500);
-            }, (p, msg, detail) => processBar.update(p, msg, detail));
-        }
-    }
-    catch (err) {
-        processBar.setState("error");
-        processBar.update(100, "Error", err.message);
-        processBar.hide(5000);
-    }
-    finally {
-        toggleUIState(false, btn);
-    }
+async function onFMFormSubmit(form) {
+    await generate("submitButtonFM", "Analysis completed!", async (onProgress) => CONFIG.is_flask
+        ? readEventStream(await fetch('/', { method: 'POST', body: new FormData(form) }), onProgress)
+        : handleFMSubmission(form, engine, onProgress));
 }
-async function onJSONFormSubmit(e, form) {
-    e.preventDefault();
-    const btn = document.getElementById("submitButtonJSON");
-    toggleUIState(true, btn);
-    processBar.update(0, "Preparing request...", "Initializing connection");
-    try {
-        if (CONFIG.is_flask) {
-            const response = await fetch('/uploadJSON', { method: 'POST', body: new FormData(form) });
-            if (!response.ok)
-                throw new Error('Flask response not ok.');
-            await readStream(response, (event) => {
-                if (event.type === 'progress')
-                    processBar.update(event.p, "Processing characterization", event.m);
-                if (event.type === 'final') {
-                    processBar.update(100, "Fact Label generated!", "Characterization reconstructed!");
-                    processBar.setState("success");
-                    updateAndRender(event.data);
-                    processBar.hide(1500);
-                }
-                if (event.type === 'error')
-                    throw new Error(event.msg);
-            });
-        }
-        else { // Pyodide
-            await handleJSONSubmission(form, engine, (name) => {
-                processBar.update(100, "Fact Label generated!", "Characterization reconstructed!");
-                processBar.setState("success");
-                renderPyodideResult(name);
-                processBar.hide(1500);
-            }, (p, msg, details) => processBar.update(p, msg, details));
-        }
-    }
-    catch (err) {
-        processBar.setState("error");
-        processBar.update(100, "Error", err.message);
-        processBar.hide(5000);
-    }
-    finally {
-        toggleUIState(false, btn);
-    }
-}
-// AUXILIARY FUNCTIONS
-function toggleUIState(isLoading, btn) {
-    if (btn)
-        btn.disabled = isLoading;
-    if (isLoading) {
-        processBar.show();
-        processBar.setState("loading");
-    }
-}
-function updateAndRender(payload) {
-    if (!payload)
-        return;
-    window.JSON_CHARACTERIZATION = payload.JSON_CHARACTERIZATION || payload;
-    window.TXT_CHARACTERIZATION = payload.TXT_CHARACTERIZATION || null;
-    window.FM_NAME = payload.FM_NAME || "Model";
-    createFMFactLabel(window.JSON_CHARACTERIZATION);
-}
-async function readStream(response, onEvent) {
-    const reader = response.body?.getReader();
-    const decoder = new TextDecoder();
-    if (!reader)
-        return;
-    while (true) {
-        const { value, done } = await reader.read();
-        if (done) {
-            break;
-        }
-        const chunk = decoder.decode(value);
-        chunk.split('\n').forEach(line => {
-            if (line.trim().startsWith('data: ')) {
-                try {
-                    onEvent(JSON.parse(line.replace('data: ', '').trim()));
-                }
-                catch (e) {
-                    console.error("Stream parse error", e);
-                }
-            }
-        });
-    }
+async function onJSONFormSubmit(form) {
+    await generate("submitButtonJSON", "Characterization reconstructed!", async (onProgress) => CONFIG.is_flask
+        ? readEventStream(await fetch('/uploadJSON', { method: 'POST', body: new FormData(form) }), onProgress)
+        : handleJSONSubmission(form, engine, onProgress));
 }
 async function loadFileFromURL() {
-    const params = new URLSearchParams(window.location.search);
-    const fileURL = params.get('file');
-    if (fileURL) {
-        const btn = document.getElementById("submitButtonFM");
-        toggleUIState(true, btn);
-        processBar.update(0, "Preparing request...", "Initializing connection");
-        if (CONFIG.is_flask) {
-            // --- LÓGICA FLASK (STREAM) ---
-            try {
-                const response = await fetch('/fromURL', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url: fileURL })
-                });
-                if (!response.ok)
-                    throw new Error('Flask response not ok.');
-                // Consumimos el stream igual que en los formularios
-                await readStream(response, (event) => {
-                    if (event.type === 'progress') {
-                        processBar.update(event.p, "Processing feature model", event.m);
-                    }
-                    else if (event.type === 'final') {
-                        processBar.update(100, "Fact Label generated!", "Analysis completed!");
-                        processBar.setState("success");
-                        updateAndRender(event.data);
-                        processBar.hide(1500);
-                    }
-                    else if (event.type === 'error') {
-                        throw new Error(event.msg);
-                    }
-                });
-            }
-            catch (err) {
-                processBar.setState("error");
-                processBar.update(100, "Error", `Error: ${err.message}`);
-                processBar.hide(5000);
-                console.error("Flask URL Error:", err);
-            }
-        }
-        else {
-            // --- LÓGICA PYODIDE ---
-            try {
-                // Suponiendo que tu motor tiene un método para manejar URLs 
-                // similar a handleFMSubmission pero para URLs
-                processBar.update(20, "Downloading via Pyodide...");
-                // Aquí usamos la lógica de Pyodide:
-                // Nota: Asegúrate de tener expuesta esta lógica en tu PyodideEngine o similar
-                const fmName = await engine.processFromURL(fileURL, (p, msg, details) => processBar.update(p, msg, details));
-                processBar.update(100, "Fact Label generated!", "Analysis completed!");
-                processBar.setState("success");
-                renderPyodideResult(fmName);
-                processBar.hide(1000);
-            }
-            catch (error) {
-                processBar.setState("error");
-                processBar.update(100, "Pyodide URL Error", `Error: ${error.message}`);
-                console.error("Pyodide URL Error:", error);
-                processBar.hide(5000);
-            }
-        }
-        toggleUIState(false, btn);
-    }
+    const url = new URLSearchParams(window.location.search).get('file');
+    if (!url)
+        return;
+    await generate("submitButtonFM", "Analysis completed!", async (onProgress) => CONFIG.is_flask
+        ? readEventStream(await fetch('/fromURL', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url })
+        }), onProgress)
+        : engine.processFromURL(url, onProgress));
 }
-function renderPyodideResult(fmName) {
-    window.FM_NAME = fmName;
-    const jsonStr = engine.readFile(`${fmName}.json`);
-    const data = JSON.parse(jsonStr);
-    createFMFactLabel(data);
+// AUXILIARY FUNCTIONS
+/** Runs a request, in the server or in Pyodide, showing its progress, its result or its error. */
+async function generate(buttonId, doneMessage, request) {
+    const btn = document.getElementById(buttonId);
+    if (btn)
+        btn.disabled = true;
+    processBar.show();
+    processBar.setState("loading");
+    processBar.update(0, "Preparing request...", "Initializing connection");
+    try {
+        const result = await request((p, msg, detail) => processBar.update(p, msg, detail ?? ""));
+        window.JSON_CHARACTERIZATION = result.JSON_CHARACTERIZATION;
+        window.TXT_CHARACTERIZATION = result.TXT_CHARACTERIZATION;
+        window.FM_NAME = result.FM_NAME;
+        createFMFactLabel(result.JSON_CHARACTERIZATION);
+        processBar.update(100, "Fact Label generated!", doneMessage);
+        processBar.setState("success");
+        processBar.hide(1500);
+    }
+    catch (err) {
+        console.error("Error generating the fact label:", err);
+        processBar.setState("error");
+        processBar.update(100, "Error", err.message);
+        processBar.hide(5000);
+    }
+    finally {
+        if (btn)
+            btn.disabled = false;
+    }
 }
 function createFMFactLabel(data) {
     // show the options and export panels
@@ -326,8 +186,7 @@ function setupPersistenceButtons(factLabel) {
                     factLabel.export(btnInfo.format);
                 }
                 else {
-                    // Pasamos el engine que ya tienes en el scope de main.ts
-                    factLabel.downloadSource(btnInfo.format, engine);
+                    factLabel.downloadSource(btnInfo.format);
                 }
             });
         }

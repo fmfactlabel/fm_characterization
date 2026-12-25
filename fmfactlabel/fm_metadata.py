@@ -74,7 +74,7 @@ class FMMetadata():
     
     def fm_language_level(self) -> FMPropertyMeasure:
         value = FMLanguageLevel().execute(self.fm).get_result()
-        minor_levels = ', '.join(level.name.capitalize().replace('_', ' ') for level in value.minors)
+        minor_levels = ', '.join(sorted(level.name.capitalize().replace('_', ' ') for level in value.minors))
         minor_levels = f' ({minor_levels})' if minor_levels else ''
         value = f'{value.major.name.capitalize()}{minor_levels}'
         return FMPropertyMeasure(FMProperties.LANGUAGE_LEVEL.value, value)

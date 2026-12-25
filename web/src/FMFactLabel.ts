@@ -877,28 +877,13 @@ export class FMFactLabel {
         }
     }
 
-    public downloadSource(format: 'json' | 'txt', engine?: any): void {
+    public downloadSource(format: 'json' | 'txt'): void {
         const fmName = window.FM_NAME || "model";
-        let data: string = "";
-
-        try {
-            if (format === 'json') {
-                if (window.JSON_CHARACTERIZATION) {
-                    data = JSON.stringify(window.JSON_CHARACTERIZATION, null, 4);
-                } else if (engine) {
-                    data = engine.getFS().readFile(`${fmName}.json`, { encoding: "utf8" });
-                }
-                saveAs(new Blob([data], { type: "application/json" }), `${fmName}.json`);
-            } else {
-                if (window.TXT_CHARACTERIZATION) {
-                    data = window.TXT_CHARACTERIZATION;
-                } else if (engine) {
-                    data = engine.getFS().readFile(`${fmName}.txt`, { encoding: "utf8" });
-                }
-                saveAs(new Blob([data], { type: "text/plain" }), `${fmName}.txt`);
-            }
-        } catch (e) {
-            console.error(`Error downloading ${format}:`, e);
+        if (format === 'json') {
+            const data = JSON.stringify(window.JSON_CHARACTERIZATION, null, 4);
+            saveAs(new Blob([data], { type: "application/json" }), `${fmName}.json`);
+        } else {
+            saveAs(new Blob([window.TXT_CHARACTERIZATION ?? ""], { type: "text/plain" }), `${fmName}.txt`);
         }
     }
 

@@ -737,31 +737,14 @@ export class FMFactLabel {
             this.chart.selectAll(".collapse-icon").attr("visibility", "visible");
         }
     }
-    downloadSource(format, engine) {
+    downloadSource(format) {
         const fmName = window.FM_NAME || "model";
-        let data = "";
-        try {
-            if (format === 'json') {
-                if (window.JSON_CHARACTERIZATION) {
-                    data = JSON.stringify(window.JSON_CHARACTERIZATION, null, 4);
-                }
-                else if (engine) {
-                    data = engine.getFS().readFile(`${fmName}.json`, { encoding: "utf8" });
-                }
-                saveAs(new Blob([data], { type: "application/json" }), `${fmName}.json`);
-            }
-            else {
-                if (window.TXT_CHARACTERIZATION) {
-                    data = window.TXT_CHARACTERIZATION;
-                }
-                else if (engine) {
-                    data = engine.getFS().readFile(`${fmName}.txt`, { encoding: "utf8" });
-                }
-                saveAs(new Blob([data], { type: "text/plain" }), `${fmName}.txt`);
-            }
+        if (format === 'json') {
+            const data = JSON.stringify(window.JSON_CHARACTERIZATION, null, 4);
+            saveAs(new Blob([data], { type: "application/json" }), `${fmName}.json`);
         }
-        catch (e) {
-            console.error(`Error downloading ${format}:`, e);
+        else {
+            saveAs(new Blob([window.TXT_CHARACTERIZATION ?? ""], { type: "text/plain" }), `${fmName}.txt`);
         }
     }
     serializeToSVG(svg) {

@@ -1,0 +1,9 @@
+features
+    Root
+        mandatory
+            A
+        optional
+            B
+        alternative
+            C
+            D

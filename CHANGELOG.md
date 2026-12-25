@@ -5,44 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.9.0] - 2026-04-23 
+## [1.9.0] - 2026-12-25
+
+### Added
+
+- SMT analysis with Z3 for models with numerical, string or aggregate constraints.
+- _Configurations_ distinguishes the Boolean configurations from the real ones.
+- New metric: _Unbounded features_.
+- Progress bar while the fact label is generated, in both the Flask and the browser versions, and while the browser version loads.
+- New configurable options:
+  - Zebra striping: alternating row background colors.
+  - Toggle percentages: hide or show the ratios.
+  - Ratio bars: a small bar for the ratio of each property.
+  - Metric selector: choose which metrics the label shows.
+- Time limit for the analysis, `FMFACTLABEL_TIMEOUT` (30 seconds by default). Large models no longer block the fact label.
+- An invalid model is explained in the error message, for example a text without quotes.
+- Automatic tests.
 
 ### Changed
 
-- Modern Look & Feel.
-- Metric Modal Overhaul:
-  - Smart Content Formatting: Lists are now automatically split into vertical bulleted lines (using dot separators) instead of comma-separated strings.
-  - Dynamic Header: The modal title now includes real-time badges for count (size) and ratio (percentage).
-- JSON Serialization: Updated to_json to support UTF-8 encoding and special characters (ensure_ascii=False).
-- Library Updates: Bumped third-party dependencies for D3.js and Bootstrap.
-- Update Flamapy to version 3.0.0.dev3.
-- SAT answers first and the BDD is compiled only once, in a process with a time limit (`FMFACTLABEL_TIMEOUT`). Large models no longer block the fact label.
+- Modern look & feel.
+- The dialog of a metric shows its values as a list, and its size and ratio in the title.
+- Flamapy is updated to version 3.0.0.dev3.
+- Faster analysis: SAT answers first and the BDD is compiled only once.
 - _Mandatory features_ and _Optional features_ are now part of _Solitary features_, and their ratio is over them.
 - _Solitary features_ no longer include the root feature.
 - The ratio of _Mutex groups_ and _Cardinality groups_ is over _Feature groups_, as in the other groups.
 - _Total variability_ and _Partial variability_ of non-Boolean models are always about their Boolean configurations.
 - _Partial variability_ is over the 2^n combinations of the variant features, instead of 2^n - 1: it is never more than 100%.
-- A model with a text without quotes is explained in the error message.
-- Flask and Pyodide share the same code (`fmfactlabel.service`). Pyodide now also keeps the author, year, reference, domain and keywords of the form.
-
-### Added
-
-- SMT analysis integration for advanced analytical metrics.
-- Metric update: Improved differentiation between Boolean configuration number and real configurations number.
-- New metric: Unbounded features.
-- Enhanced UI Feedback:
-  - Non-blocking progress bar for Pyodide initialization.
-  - Real-time progress bar for Fact Label generation in both Flask and Pyodide environments.
-- New Configurable Options (UI):
-  - Zebra striping: Toggle for alternating row background colors to improve readability.
-  - Toggle percentages: Option to hide/show ratio percentages globally.
-  - Ratio bars: Visual micro-visualizations (fill bars) for property ratios.
-  - Metric Selector: Dynamic panel to further customize and filter the label's content.
-- Feedback through progress bar for Fact Label generation in both Flask and Pyodide.
-- New configurable option: Zebra striping
-- New configurable option: Toggle percentages
-- New configurable option: Ratio bar (toggle)
-- New configurable option: Select metric to further customize the label.
+- The Flask and browser versions share the same code (`fmfactlabel.service`). The browser version now also keeps the author, year, reference, domain and keywords of the form.
+- The JSON file is written in UTF-8, without escaping special characters.
+- D3.js and Bootstrap are updated.
+- The dependencies of the server are the extra `web` of the package: `pip install ".[web]"`.
+- The server runs with gunicorn and the application is `flask_app:app`, in the `web` folder. Existing deployments must update their service (see [deployment](deployment/README.md)).
 
 ### Fixed
 
@@ -63,7 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- App version from URL: Simplified routing for better SEO and cleaner navigation.
+- App version from the URL.
+- Error pages for the timeout and the version: errors are shown in the application.
+- Unused packages of the browser version.
 
 ## [1.8.2] - 2026-03-01 
 

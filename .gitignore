@@ -132,3 +132,5 @@ dmypy.json
 *.d.ts
 *.d.ts.map
 *.js.map
+# Node: npm install
+node_modules/

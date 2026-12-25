@@ -1,20 +1,21 @@
 {
-  "name": "web",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "fmfactlabel-web",
+  "version": "1.9.0",
+  "description": "Client side of FM Fact Label",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc",
+    "watch": "tsc -w"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "type": "commonjs",
   "dependencies": {
-    "file-saver": "^2.0.5",
-    "typescript": "^6.0.3"
+    "file-saver": "^2.0.5"
   },
   "devDependencies": {
-    "@types/file-saver": "^2.0.7"
-  }
+    "@types/file-saver": "^2.0.7",
+    "typescript": "^6.0.3"
+  },
+  "private": true
 }

@@ -14,7 +14,7 @@
 3. Create a folder `/var/www/fmfactlabel/`
 4. Clone this repository and enter into the main directory:
 
-    `git clone https://github.com/jmhorcas/fm_characterization`
+    `git clone https://github.com/fmfactlabel/fm_characterization`
 
 5. Create a virtual environment: 
    
@@ -51,13 +51,12 @@ server {
 }
 ```
 
-9. Activar el sitio web:
+9. Enable the website:
+   1. Create the symbolic link: `sudo ln -s /etc/nginx/sites-available/fmfactlabel.conf /etc/nginx/sites-enabled/`
+   2. Check the configuration of nginx: `sudo nginx -t`
+   3. Reload nginx: `sudo systemctl reload nginx`
 
-9.1. Crear enlace simbólico: `sudo ln -s /etc/nginx/sites-available/fmfactlabel /etc/nginx/sites-enabled/`
-9.2. Verificar la configuración de nginx: `sudo nginx -t`
-9.3. Reiniciar nginx: `sudo systemctl reload nginx` 
-
-1.  Create a service to run the application:
+10. Create a service to run the application:
 Create the following file `/etc/systemd/system/fmfactlabel.service`:
 
 ```
@@ -76,8 +75,13 @@ ExecStart=/var/www/fmfactlabel/env/bin/gunicorn --chdir web --workers 3 --thread
 WantedBy=multi-user.target
 ```
 
+### Update from version 1.8 or older
+1. Update the code and the dependencies: `git pull` and `pip install --upgrade -r requirements.txt`
+2. The application is now `flask_app:app`, in the `web` folder: replace the `ExecStart` line of the service with the one above.
+3. Load the new service: `sudo systemctl daemon-reload` and `sudo systemctl restart fmfactlabel`
+
 ### Execution
-To manange the service use the following commands:
+To manage the service use the following commands:
 
 - To start the service: `sudo systemctl start fmfactlabel`
 - To restart the service `sudo systemctl restart fmfactlabel`

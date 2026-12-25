@@ -1,0 +1,11 @@
+.git
+.github
+**/__pycache__
+**/node_modules
+env
+.venv
+dist
+build
+*.egg-info
+resources
+tests

@@ -629,18 +629,17 @@
             "parent": "Cross-tree constraints",
             "level": 1,
             "value": [
-                "Name",
                 "Big",
+                "CheesyCrust",
+                "Ham",
+                "Name",
                 "Neapolitan",
                 "Salami",
                 "Sicilian",
-                "SpicyLvl",
-                "SpicyLvl.Price",
-                "Ham",
-                "CheesyCrust"
+                "SpicyLvl"
             ],
-            "size": 9,
-            "ratio": 0.6
+            "size": 8,
+            "ratio": 0.53
         },
         {
             "name": "Min features per constraint",
@@ -665,7 +664,7 @@
             "description": "The average number of features involved per cross-tree constraint.",
             "parent": "Features in constraints",
             "level": 2,
-            "value": 1.71,
+            "value": 1.43,
             "size": null,
             "ratio": null
         },
@@ -674,7 +673,7 @@
             "description": "The average number of constraints per feature.",
             "parent": "Cross-tree constraints",
             "level": 1,
-            "value": 1.33,
+            "value": 1.25,
             "size": null,
             "ratio": null
         },
@@ -702,8 +701,8 @@
             "parent": null,
             "level": 0,
             "value": [
-                "Price",
-                "Kcal"
+                "Kcal",
+                "Price"
             ],
             "size": 2,
             "ratio": null

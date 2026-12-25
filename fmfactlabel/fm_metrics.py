@@ -479,7 +479,7 @@ def traverse_metrics(fm: FeatureModel) -> dict[str, Any]:
     metrics[FMProperties.MAX_ATTRIBUTES_PER_FEATURE.value] = 0 if not metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE.value] else max(metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE.value])
     metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE.value] = 0 if not metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE.value] else statistics.mean(metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE.value])
     metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE_WITH_ATTRIBUTES.value] = 0 if not metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE_WITH_ATTRIBUTES.value] else statistics.mean(metrics[FMProperties.AVG_ATTRIBUTES_PER_FEATURE_WITH_ATTRIBUTES.value])
-    metrics[FMProperties.FEATURE_ATTRIBUTES.value] = list(metrics[FMProperties.FEATURE_ATTRIBUTES.value])
+    metrics[FMProperties.FEATURE_ATTRIBUTES.value] = sorted(metrics[FMProperties.FEATURE_ATTRIBUTES.value])
 
     ## Constraints metrics
     metrics[FMProperties.CROSS_TREE_CONSTRAINTS.value] = list()
@@ -504,7 +504,7 @@ def traverse_metrics(fm: FeatureModel) -> dict[str, Any]:
     metrics[FMProperties.MIN_CONSTRAINTS_PER_FEATURE.value] = 0 if not metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value] else min(metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value].values())
     metrics[FMProperties.MAX_CONSTRAINTS_PER_FEATURE.value] = 0 if not metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value] else max(metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value].values())
     metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value] = 0 if not metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value] else statistics.mean(metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value].values())
-    metrics[FMProperties.EXTRA_CONSTRAINT_REPRESENTATIVENESS.value] = list(metrics[FMProperties.EXTRA_CONSTRAINT_REPRESENTATIVENESS.value])
+    metrics[FMProperties.EXTRA_CONSTRAINT_REPRESENTATIVENESS.value] = sorted(metrics[FMProperties.EXTRA_CONSTRAINT_REPRESENTATIVENESS.value])
     return metrics
 
 
@@ -592,6 +592,7 @@ def traverse_feature_metrics(feature: Feature, metrics: dict[str, Any], depth: i
 
 
 def traverse_constraints_metrics(fm: FeatureModel, metrics: dict[str, Any]) -> None:
+    names = {feature.name for feature in fm.get_features()}
     for ctc in fm.get_constraints():
         metrics[FMProperties.CROSS_TREE_CONSTRAINTS.value].append(ctc.ast.pretty_str())
         if ctc.is_logical_constraint():
@@ -615,8 +616,20 @@ def traverse_constraints_metrics(fm: FeatureModel, metrics: dict[str, Any]) -> N
         elif ctc.is_arithmetic_constraint():
             metrics[FMProperties.ARITHMETIC_CONSTRAINTS.value].append(ctc.ast.pretty_str())
         
-        features = ctc.get_features()
+        features = features_involved(ctc.get_features(), names)
         metrics[FMProperties.EXTRA_CONSTRAINT_REPRESENTATIVENESS.value].update(features)
         metrics[FMProperties.AVG_FEATURES_PER_CONSTRAINT.value].append(len(features))
         for feature in features:
             metrics[FMProperties.AVG_CONSTRAINTS_PER_FEATURE.value][feature] += 1
+
+
+def features_involved(references: list[str], names: set[str]) -> set[str]:
+    """The features that a constraint refers to, by themselves or by one of their attributes
+    ('Pizza.Price' involves 'Pizza')."""
+    features = set()
+    for reference in references:
+        while reference not in names and '.' in reference:
+            reference = reference.rpartition('.')[0]
+        if reference in names:
+            features.add(reference)
+    return features

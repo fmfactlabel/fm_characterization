@@ -50,7 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fact labels from a URL.
 - Results lost when the server sent them in several chunks, and server errors that were not shown.
 - Error with numbers of configurations of more than 4300 digits.
-- Docker image.
 
 ### Security
 
@@ -63,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - App version from the URL.
 - Error pages for the timeout and the version: errors are shown in the application.
 - Unused packages of the browser version.
+- Docker image.
 
 ## [1.8.2] - 2026-03-01 
 

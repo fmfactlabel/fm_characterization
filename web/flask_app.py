@@ -104,7 +104,7 @@ def stream(task):
 
 
 if __name__ == '__main__':
-    # For development. In production: gunicorn (see the Dockerfile). The debugger lets anyone who
+    # For development. In production: gunicorn (see the deployment guide). The debugger lets anyone who
     # reaches the server run code in it, so it has to be asked for and only listens locally.
     logging.basicConfig(level=logging.INFO)
     debug = os.environ.get('FLASK_DEBUG') == '1'

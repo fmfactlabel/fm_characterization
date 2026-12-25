@@ -95,7 +95,7 @@ The server is configured with environment variables:
 | `FMFACTLABEL_TIMEOUT` | `30` | Seconds before stopping the BDD, and the count of configurations with Z3. The fact label is completed without them. |
 | `FLASK_DEBUG` | | `1` enables the debugger, only for the local machine. |
 
-In production use gunicorn, as [docker_init.sh](docker_init.sh) does. See [deployment](deployment/README.md).
+In production use gunicorn: see [deployment](deployment/README.md).
 
 ### Command line
 `python main_characterization.py model.uvl` prints the characterization and stores it in a JSON file. Use `-light` to skip the BDD analysis and `-h` to see the other options.

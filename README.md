@@ -1,3 +1,12 @@
+> [!IMPORTANT]
+> **This project has moved to [factlabels/factlabel](https://github.com/factlabels/factlabel).** This repository is not maintained any more: the new versions, the issues and the contributions are in the new one.
+>
+> - Code and documentation of FM Fact Label: [packages/fmfactlabel](https://github.com/factlabels/factlabel/tree/main/packages/fmfactlabel)
+> - Website: https://fmfactlabel.github.io/
+> - Python package and command line: `pip install fmfactlabel` ([PyPI](https://pypi.org/project/fmfactlabel/))
+>
+> The rest of this file describes the old version.
+
 # Table of Contents
 - [Table of Contents](#table-of-contents)
 - [FM Fact Label: A Configurable and Interactive Visualization of Feature Model Characterizations](#fm-fact-label-a-configurable-and-interactive-visualization-of-feature-model-characterizations)
